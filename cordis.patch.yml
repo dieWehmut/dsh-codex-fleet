@@ -1,0 +1,6 @@
+# dsh-codex-fleet bundle entry. Empty config uses defaults (state under ~/.dsh/state/codex-fleet,
+# read-only sandbox, maxConcurrency 4). See docs/CONTRACT.md and README.md.
+- insert:
+    - id: dsh-codex-fleet
+      name: 'dsh-codex-fleet'
+      config: {}

@@ -1,0 +1,59 @@
+{
+  "name": "dsh-codex-fleet",
+  "version": "0.1.0",
+  "description": "Batch-dispatch Codex CLI subagents from DeepSeek Harness: parallel runs, status, follow-up messages, thread records, cancellation.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib/config.mjs",
+    "lib/errors.mjs",
+    "lib/codex-cli.mjs",
+    "lib/jobs.mjs",
+    "lib/records.mjs",
+    "lib/dispatcher.mjs",
+    "lib/host.mjs",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "PROVENANCE.md"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-timeout=30000 test/*.test.mjs",
+    "check": "node --check index.js && node --check lib/config.mjs && node --check lib/errors.mjs && node --check lib/codex-cli.mjs && node --check lib/jobs.mjs && node --check lib/records.mjs && node --check lib/dispatcher.mjs && node --check lib/host.mjs"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.0"
+  },
+  "peerDependencies": {
+    "cordis": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "cordis": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "codex",
+    "subagent",
+    "fleet",
+    "batch"
+  ],
+  "license": "MIT",
+  "private": true,
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
