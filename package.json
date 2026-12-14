@@ -23,7 +23,8 @@
     "icon.svg",
     "README.md",
     "LICENSE",
-    "PROVENANCE.md"
+    "PROVENANCE.md",
+    "docs/CONTRACT.md"
   ],
   "scripts": {
     "test": "node --test --test-concurrency=1 --test-timeout=30000 test/*.test.mjs",
@@ -55,5 +56,13 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dieWehmut/dsh-codex-fleet.git"
+  },
+  "homepage": "https://github.com/dieWehmut/dsh-codex-fleet#readme",
+  "bugs": {
+    "url": "https://github.com/dieWehmut/dsh-codex-fleet/issues"
   }
 }
