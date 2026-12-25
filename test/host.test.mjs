@@ -129,7 +129,7 @@ test('mountCodexFleet 注册六工具且 schema 符合契约', async () => {
   assert.deepEqual(dispatch.required, ['tasks']);
   assert.equal(dispatch.properties.tasks.type, 'array');
   assert.equal(dispatch.properties.tasks.minItems, 1);
-  assert.equal(dispatch.properties.tasks.maxItems, 16);
+  assert.equal(dispatch.properties.tasks.maxItems, 500);
   const task = dispatch.properties.tasks.items;
   assert.equal(task.type, 'object');
   assert.equal(task.additionalProperties, false);
@@ -220,10 +220,10 @@ test('codex_fleet_dispatch 成功转发参数并返回 {ok:true,...result}', asy
 
 test('codex_fleet_dispatch 边界值通过校验并到达 dispatcher', async () => {
   const env = await mount();
-  const tasks16 = Array.from({ length: 16 }, (_, index) => ({ prompt: 'task-' + index }));
+  const tasks500 = Array.from({ length: 500 }, (_, index) => ({ prompt: 'task-' + index }));
   let result = await env.exec('codex_fleet_dispatch', {
-    tasks: tasks16,
-    concurrency: 16,
+    tasks: tasks500,
+    concurrency: 4,
     timeoutMs: 1,
     sandbox: 'dangerously-bypass-approvals-and-sandbox',
     wait: false,
@@ -243,7 +243,7 @@ test('codex_fleet_dispatch 参数校验在调用 dispatcher 之前完成', async
     ['缺少 tasks', {}],
     ['tasks 非数组', { tasks: 'x' }],
     ['tasks 为空', { tasks: [] }],
-    ['tasks 超过 16', { tasks: Array.from({ length: 17 }, (_, i) => ({ prompt: 'p' + i })) }],
+    ['tasks 超过 500', { tasks: Array.from({ length: 501 }, (_, i) => ({ prompt: 'p' + i })) }],
     ['task 非对象', { tasks: ['x'] }],
     ['task 为 null', { tasks: [null] }],
     ['task 缺 prompt', { tasks: [{}] }],
@@ -258,6 +258,8 @@ test('codex_fleet_dispatch 参数校验在调用 dispatcher 之前完成', async
     ['task outputSchemaPath 空串', { tasks: [{ prompt: 'ok', outputSchemaPath: '' }] }],
     ['concurrency 过小', { tasks: [{ prompt: 'ok' }], concurrency: 0 }],
     ['concurrency 过大', { tasks: [{ prompt: 'ok' }], concurrency: 17 }],
+    ['concurrency exceeds configured 4', { tasks: [{ prompt: 'ok' }], concurrency: 5 }],
+    ['aggregate batch bytes', { tasks: Array.from({ length: 50 }, () => ({ prompt: 'x'.repeat(200000) })) }],
     ['concurrency 非整数', { tasks: [{ prompt: 'ok' }], concurrency: 1.5 }],
     ['sandbox 非法', { tasks: [{ prompt: 'ok' }], sandbox: 'full' }],
     ['timeoutMs 非正', { tasks: [{ prompt: 'ok' }], timeoutMs: -1 }],

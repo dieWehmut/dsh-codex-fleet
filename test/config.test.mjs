@@ -13,7 +13,7 @@ const EXPECTED_DEFAULTS = Object.freeze({
   defaultSandbox: 'read-only',
   defaultTimeoutMs: 600000,
   maxConcurrency: 4,
-  maxTasksPerDispatch: 16,
+  maxTasksPerDispatch: 500,
   allowDangerousSandbox: false,
 });
 
@@ -283,18 +283,18 @@ test('maxConcurrency defaults to 4 and accepts integers 1..16', () => {
   }
 });
 
-test('maxTasksPerDispatch defaults to 16 and accepts integers 1..64', () => {
-  assert.equal(normalizeConfig().maxTasksPerDispatch, 16);
-  for (const value of [1, 16, 32, 64]) {
+test('maxTasksPerDispatch defaults to 500 and accepts integers 1..500', () => {
+  assert.equal(normalizeConfig().maxTasksPerDispatch, 500);
+  for (const value of [1, 16, 32, 64, 500]) {
     assert.equal(normalizeConfig({ maxTasksPerDispatch: value }).maxTasksPerDispatch, value);
   }
 
   for (const [label, value] of [
     ['zero', 0],
-    ['too-high', 65],
+    ['too-high', 501],
     ['negative', -1],
     ['fraction', 2.5],
-    ['just-above-max', 64.0001],
+    ['just-above-max', 500.0001],
     ['nan', NaN],
     ['infinity', Infinity],
     ['string', '16'],
@@ -458,7 +458,7 @@ test('configuration errors convert to CONFIG failures through toFailure', () => 
   for (const raw of [
     { stateDir: 'relative' },
     { maxConcurrency: 0 },
-    { maxTasksPerDispatch: 65 },
+    { maxTasksPerDispatch: 501 },
     { defaultSandbox: 'bogus' },
     { defaultTimeoutMs: -1 },
     { allowDangerousSandbox: 'true' },

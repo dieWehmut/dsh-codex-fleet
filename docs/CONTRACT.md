@@ -18,7 +18,7 @@ ESM (.mjs)，Node>=22，零外部运行时依赖（仅 node 内置）。所有�
 - 可用子代理/模型：默认继承本机 codex 配置；调用方可传 model/reasoningEffort。
 
 ## 数据形状
-Config = { stateDir:'/root/.dsh/state/codex-fleet', codexBin:'codex', defaultCwd:'', defaultModel:'', defaultReasoningEffort:'', defaultSandbox:'read-only', defaultTimeoutMs:600000, maxConcurrency:4, maxTasksPerDispatch:16, allowDangerousSandbox:false }
+Config = { stateDir:'/root/.dsh/state/codex-fleet', codexBin:'codex', defaultCwd:'', defaultModel:'', defaultReasoningEffort:'', defaultSandbox:'read-only', defaultTimeoutMs:600000, maxConcurrency:4, maxTasksPerDispatch:500, allowDangerousSandbox:false }
 SANDBOX_MODES = ['read-only','workspace-write','dangerously-bypass-approvals-and-sandbox']
 Usage = { inputTokens, cachedInputTokens, cacheWriteInputTokens, outputTokens, reasoningOutputTokens }
 TaskRecord = { taskId:'t1'|'t2'..., name:string, threadId:string|null, status:'queued'|'running'|'completed'|'failed'|'timeout'|'cancelled', cwd:string, model:string, reasoningEffort:string, sandbox:string, promptChars:number, promptPreview:string(<=200), startedAt:string|null, finishedAt:string|null, durationMs:number|null, exitCode:number|null, signal:string|null, finalText:string, usage:Usage|null, warnings:string[], error:string|null, recordPath:string }
@@ -26,7 +26,7 @@ Job = { jobId:'job-<base36 ts>-<4 hex>' 匹配 /^job-[a-z0-9-]{4,64}$/, kind:'di
 
 ## 模块与导出
 - lib/errors.mjs: class CodexFleetError extends Error {code}; ErrorCodes={CONFIG,INPUT,NOT_FOUND,STATE,CODEX,TIMEOUT,CANCELLED}; invariant(cond,code,msg); toFailure(err)->{ok:false,code,message}。
-- lib/config.mjs: normalizeConfig(raw={},options={})->Config（校验：stateDir 绝对路径非空、codexBin 非空、defaultSandbox 合法、defaultTimeoutMs 正数、maxConcurrency 1..16、maxTasksPerDispatch 1..64）；export defaultConfig; export Config（~standard validate 同 reaction-menu 模式，validate(input) 失败返回 issues）；resolveCodexBin 可选。
+- lib/config.mjs: normalizeConfig(raw={},options={})->Config（校验：stateDir 绝对路径非空、codexBin 非空、defaultSandbox 合法、defaultTimeoutMs 正数、maxConcurrency 1..16、maxTasksPerDispatch 1..500）；export defaultConfig; export Config（~standard validate 同 reaction-menu 模式，validate(input) 失败返回 issues）；resolveCodexBin 可选。
 - lib/codex-cli.mjs: SANDBOX_MODES; buildExecArgs({cwd,sandbox,model?,reasoningEffort?,outputSchemaPath?})->string[]; buildResumeArgs({cwd,sandbox,model?,reasoningEffort?,threadId})->string[]; parseCodexJsonl(stdout)->{events,threadId,finalText,usage,warnings,error,turnFailed,completed}; runCodex({args,stdin,timeoutMs,codexBin,spawnImpl?,cwd?,env?,maxStdoutBytes?})->Promise<{exitCode,signal,stdout,stderr,timedOut,spawnError}>（超时 SIGTERM 后短暂再 SIGKILL，清理定时器）；executeCodexTask({prompt,threadId?,cwd,sandbox,model,reasoningEffort,timeoutMs,codexBin,spawnImpl?,now?})->Promise<{ok:boolean,status:'completed'|'failed'|'timeout',exitCode,signal,timedOut,threadId,finalText,usage,warnings,error,events,stderrTail,durationMs}>（new vs resume 自动选 buildExecArgs/buildResumeArgs；绝不把 item error 警告当失败）。
 - lib/jobs.mjs: createJobStore({stateDir,now?,fsImpl?})->{ ensureDir(), saveJob(job), loadJob(jobId), listJobs({limit?})->Job摘要[]（createdAt 降序）, jobFilePath(jobId) }。原子写（临时文件+rename），目录 0700/文件 0600，jobId 路径穿越守卫，单文件 <8MiB，缺文件抛 NOT_FOUND，坏 JSON 抛 STATE，loadJob 返回结构校验后的对象。
 - lib/records.mjs: createRecordWriter({stateDir,now?})->{ writeTaskRecord(jobId,taskId,{meta,events,result}) , recordPath(jobId,taskId) }（JSONL：首行 {"type":"meta",...}，中间逐条事件 {"type":"event","event":...}，末尾 {"type":"result",...}）；readTaskRecord({stateDir,jobId,taskId,view='summary'|'full',start?,end?})->{jobId,taskId,view,total,events?,result}（full 分页 [start,end) 事件下标，summary 仅 meta/result 摘要）；findRolloutFile(threadId,{sessionsDir='/root/.codex/sessions'})->path|null（递归有限深度匹配 rollout-*-<threadId>.jsonl）；readRolloutMessages(threadId,{sessionsDir})->{path, messages:[{role,text}]}（缺失返回 null 或抛 NOT_FOUND，按契约实现者定并写测试）。所有超出 stateDir 的路径必须守卫（trace/越权 taskId 抛 INPUT）。
@@ -37,7 +37,7 @@ Job = { jobId:'job-<base36 ts>-<4 hex>' 匹配 /^job-[a-z0-9-]{4,64}$/, kind:'di
 - lib/records/host 等不得在 import 时启动进程/写盘。
 
 ## 工具参数（host）
-- codex_fleet_dispatch: required ['tasks']; tasks: array 1..16 of {name?, prompt(required), cwd?, model?, reasoningEffort?, sandbox?, timeoutMs?, outputSchemaPath?}; 可选 cwd, concurrency(1..16), sandbox, model, reasoningEffort, timeoutMs, wait(boolean default true)。返回 Job。
+- codex_fleet_dispatch: required ['tasks']; tasks: array 1..500 of {name?, prompt(required), cwd?, model?, reasoningEffort?, sandbox?, timeoutMs?, outputSchemaPath?}; 可选 cwd, concurrency(1..16), sandbox, model, reasoningEffort, timeoutMs, wait(boolean default true)。返回 Job。
 - codex_fleet_status: required ['jobId']。返回 Job。
 - codex_fleet_message: required ['threadId','prompt']; 可选 cwd, sandbox, model, reasoningEffort, timeoutMs, wait=true。返回 Job。
 - codex_fleet_read: required ['jobId']; 可选 taskId, view('summary'|'full' default 'summary'), start(>=0), end(>=0)。返回 records 结果。
@@ -46,3 +46,14 @@ Job = { jobId:'job-<base36 ts>-<4 hex>' 匹配 /^job-[a-z0-9-]{4,64}$/, kind:'di
 
 ## 测试约定
 node:test + node:assert/strict；每个模块配 test/<name>.test.mjs；不真实 spawn codex、不真实发请求、不写真实 stateDir（用 fs.mkdtempSync(os.tmpdir())）；spawnImpl/runCodex mock；覆盖正常/异常/超时/取消/并发上限/续发/记录分页/路径穿越/错误码。不要用网络。
+
+
+Batch limit 500 applies to logical tasks only; aggregate task input <=8 MiB,
+initial state <=2 MiB. Unique dispatcher-owned taskId; no caller overrides,
+duplicate persisted IDs rejected. Configured maxConcurrency (1..16) is a
+shared in-process active ceiling over all batches, not the logical count.
+Per-request concurrency may lower but not exceed it. Explicit provider
+rate-limit failures close new dispatch within the current instance; no
+automatic retry. For >64 tasks, full task record remains the canonical
+result and status stores a bounded preview. List remains a bounded list
+of jobs, but a returned job includes all up to 500 task summaries.

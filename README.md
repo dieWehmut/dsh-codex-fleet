@@ -25,7 +25,7 @@
 | defaultSandbox | read-only | read-only / workspace-write / dangerously-bypass-approvals-and-sandbox |
 | defaultTimeoutMs | 600000 | 单个任务超时（毫秒） |
 | maxConcurrency | 4 | 并发池大小（1..16） |
-| maxTasksPerDispatch | 16 | 单次 dispatch 最大任务数（1..64） |
+| maxTasksPerDispatch | 500 | 单次 dispatch 最大任务数（1..500） |
 | allowDangerousSandbox | false | 只有显式 true 才允许危险沙箱 |
 
 ## 工具
@@ -51,7 +51,7 @@
 ## 安全说明
 
 - 默认 read-only 沙箱；dangerously-bypass-approvals-and-sandbox 需在配置显式打开 allowDangerousSandbox: true。
-- 任务 prompt 限制 200000 字符、单次最多 16 个任务、并发 1..16。
+- 任务 prompt 限制 200000 字符、单次最多 500 个逻辑任务、并发 1..16。
 - 插件在 import 时不会 spawn 进程或写文件；所有子进程/时钟/随机/文件系统依赖均可注入以便测试。
 
 ## 测试
@@ -61,3 +61,17 @@ npm test（node:test，全部 mock，不真实调用 codex、不联网）、npm 
 ## License
 
 MIT
+
+
+### 单批 500 个逻辑任务
+
+默认及协议上限为 500（可把 maxTasksPerDispatch 配置为更低值），501 会在任何
+任务启动前拒绝。单个 prompt 仍限制 200000 字符，整批 JSON 任务累计最多 8 MiB，
+初始 job 快照最多 2 MiB。批次中的任务由 dispatcher 分配 t1..t500 唯一 ID，
+不接受调用方 taskId；持久记录拒绝重复或非法 ID。500 不是同时运行 500：
+maxConcurrency 默认 4、范围 1..16，单次请求不可超过配置，且同一 dispatcher
+实例中所有批次共享此活动任务池。实际主机资源和服务商额度仍需独立确认；
+检测到明确 quota/rate-limit 失败即停止新任务，保留在途任务结果，不自动重试。
+大批次（超过 64 项）的 job 快照仅保留有界结果摘要，每任务独立完整 record
+先写入、通过 read 查询；status/list/cancel 仍处理全部唯一任务 ID。
+现有明确配置较低值仍有效，升级不会修改正在运行的进程或全局配置。
