@@ -2,6 +2,16 @@
 
 把 Codex CLI 当作 DeepSeek Harness (DSH) 的批量子代理来派发：一次派多个任务并行跑、随时查状态、向已有会话续发消息、读取运行记录、取消任务。
 
+## 相关命令行工具
+
+| 入口 | 使用场景 |
+|---|---|
+| 本仓库的 DSH 插件 | 在 Harness 内派发、追问、读取和取消任务 |
+| [codex-fleet](https://github.com/dieWehmut/codex-fleet) | 用 Python 标准库从终端批量启动独立的 Codex CLI 进程 |
+| [wsl-codex-fleet](https://github.com/dieWehmut/wsl-codex-fleet) | 从 PowerShell 或 CMD 在指定 WSL 用户的 Linux 登录环境中批量运行 |
+
+跨工具迁移时，取 `codex_fleet_dispatch` 的 `tasks` 数组，用唯一的 `name`、`prompt`、`cwd`、`timeoutMs` 和 `sandbox` 字段，先用目标工具的 `run --dry-run` 核验。各入口的并发控制、状态和会话存储相互独立。同一批任务只交给一个入口执行。
+
 > 参考 asdetycv1zzc/dsh-better-subagent 的目标独立实现，走 codex exec --json 通道（无需官方 codex provider 暴露 prepareContinuable）。
 
 ## 前置条件
